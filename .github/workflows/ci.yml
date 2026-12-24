@@ -32,6 +32,8 @@ jobs:
           fail=0
           count=0
           while IFS= read -r f; do
+            # vendored ego-lite skills/ contains browser-injected anonymous function snippets, not Node modules
+            case "$f" in vendor/ego-lite/skills/*) continue ;; esac
             count=$((count + 1))
             if ! node --check "$f"; then
               echo "::error file=$f::语法错误"
