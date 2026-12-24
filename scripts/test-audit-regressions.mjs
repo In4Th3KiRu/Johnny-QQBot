@@ -106,7 +106,10 @@ await test('R1 无令牌智能体调用：closed-agent 可发送/探测，v2 面
 // **鼓励**的行为（SPACE_SPLIT_HINT：想分多条消息时用空格分隔）。QQ 上拼起来就是完整令牌。
 // 这里把「拆分也必须拦住」钉成断言。
 await test('R17 拆成两条发送的会话令牌同样被拦截', async () => {
-  const h = await bridgeHarness();
+  // 禁用随机长间隔，避免 3 段发送在默认 20% longGapProbability 下超过 15s HTTP 超时造成偶发误报。
+  const h = await bridgeHarness({
+    config: { socialV2: { send: { longGapProbability: 0, burstIntervalMinMs: 10, burstIntervalMaxMs: 10 } } }
+  });
   try {
     h.setMode('reserved2');
     const st = h.getSocialV2State('group:456');
