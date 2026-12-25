@@ -1,8 +1,63 @@
-# Johnny Silverhand QQ Bot (Fan-Made Character Card & Play Collection)
+# Johnny Silverhand QQ Bot (Character Card & Group Play Collection)
 
-> **Fan-Made Disclaimer**: This project is a non-commercial fan-made creation based on *Cyberpunk 2077* and is **NOT affiliated with, endorsed by, or associated with CD PROJEKT RED (CDPR)**.
-> Built on top of [Derpyu520/qq-bridge](https://github.com/Derpyu520/qq-bridge) (`PolyForm-Noncommercial-1.0.0`). SnowLuma is **not** redistributed in this repository — please download it from its official releases page.
-> For guided deployment via an AI coding agent, see **[`AGENT_SETUP.md`](AGENT_SETUP.md)** (Chinese).
+[中文](README.md) | **English**
+
+> **⚠️ Fan-Made Disclaimer**: This project is a **non-commercial fan-made creation** based on the character Johnny Silverhand from *Cyberpunk 2077*. It is **NOT affiliated with, endorsed by, or associated with CD PROJEKT RED (CDPR)**.
+
+This repository is a customized **Johnny Silverhand** QQ chatbot character card and public feature collection built on top of **[Derpyu520/qq-bridge](https://github.com/Derpyu520/qq-bridge)**. All personal configs, chat logs, API keys, and private game-server integrations have been removed.
+
+> **🤖 Quickest Setup (Hand It to Your AI Agent)**
+> This repository includes an agent-oriented deployment guide: **[`AGENT_SETUP.md`](AGENT_SETUP.md)** (Chinese).
+> Just paste the repo URL `https://github.com/In4Th3KiRu/Johnny-QQBot` into your AI coding agent (DeepSeek Harness / Claude Code / Cursor / Codex, etc.) and ask:
+> `Please read AGENT_SETUP.md in this repo, install any missing dependencies on my machine, and help me configure the Johnny Silverhand QQ bot.`
+> The agent will install dependencies, check your environment, and walk you through downloading SnowLuma and filling in your own configuration.
+
+> **Credits & License Compliance**
+> - Bridge core: **[Derpyu520/qq-bridge](https://github.com/Derpyu520/qq-bridge)** (**PolyForm Noncommercial License 1.0.0** — non-commercial personal/research/learning use only). The original [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md) are preserved in full.
+> - QQ gateway: **[SnowLuma](https://github.com/SnowLuma/SnowLuma)** — **not redistributed** in this repository per its license terms. Please download it yourself from [SnowLuma's official releases page](https://github.com/SnowLuma/SnowLuma/releases/latest).
+> - Agent runtime: **[DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness)** — please install from the official channel.
+
+## Included Character Card & Features
+
+### Persona & Simulation Core
+- **Johnny Silverhand Character Card** ([`roles/强尼银手.md`](roles/强尼银手.md)): owner recognition rules, Night City tone, boundaries, meme/slang handling, reverse-image "who is this" etiquette, share-card & lyrics commentary rules.
+- **Adversarial Debate Supplement Card** ([`roles/supplements/对线.md`](roles/supplements/对线.md) + `src/role-supplement.js`): stays inactive by default and only mounts on escalating provocation.
+- **Gen-2 Autonomous Group Simulation**: unread-message inspection, selective replies, proactive sharing, rate limiting, context compaction, local Web console, and token/cost ledger.
+- **Slang Learner / Meme Wiki / Shared Game Facts**: `slang-learner.js`, `meme-wiki.js`, `game-facts.js`.
+- **Rich Media & Web Capabilities**: animated GIF multi-frame tiling, forwarded message parsing, NetEase Cloud Music / Bilibili share cards & lyrics, web image search & send, reverse image lookup, read-only headless browsing (`ego-lite`), sticker library, and game-result riffing (`bot-riff.js`).
+
+### Group Commands (`!` / `！`)
+| Command | Description | Model Required |
+| --- | --- | --- |
+| `!qnhelp` | List all commands available to group members | Local only |
+| `!运势` / `!抽签` | Daily deterministic fortune / stick draw | Local only |
+| `!点歌 <song>` | Search NetEase Cloud Music & send a song card (reply with a number to pick) | Local only |
+| `摸@user` / `rua@user` | Generate a petpet GIF from the mentioned user's avatar (requires `ffmpeg`) | Local only |
+| `!酒馆 [theme\|状态\|结束]` / `!选 1/2/3` | Local multiplayer text adventure in group chat | Local only |
+| `!怪谈` / `!怪谈 状态` / `!怪谈 结束` | Local rule-anomaly mini-game | Local only |
+| `!嘴替 <context>` | Generate three comeback lines in different tones | Optional LLM (template fallback) |
+| `!成分 [@user]` | 3-day chat interest & style profile report | Optional LLM (template fallback) |
+| `!热搜` / `!热搜 状态` | 24-hour group trending topics (with optional AI review & local fallback) | Optional LLM (local fallback) |
+| Send `github.com/owner/repo` | Auto-detects GitHub repo links and sends a locally rendered PNG preview card (requires Chrome/Edge; OpenGraph fallback on API 403/429; text fallback if no browser; never swallows the original message) | Local only (no tokens) |
+
+> Private modules from the author's personal setup (private game server integration, personal audio clip library, and personal changelog auto-broadcast) have been removed from this open-source release.
+
+## Required & Recommended Setup Before Launching
+
+1. **Set Your Owner QQ Number (Required)**:
+   - Copy [`config.example.json`](config.example.json) to `config.json` and fill in `ownerQQ`, `allow.private`, `allow.groups`, and your `snowluma` connection details (**never commit `config.json` or `state/`**).
+   - Open [`roles/强尼银手.md`](roles/强尼银手.md) and replace every `<OWNER_QQ>` with your own QQ number (matching `ownerQQ` in `config.json`). You can also customize the backstory easter egg in `§一`.
+2. **Choose Whether to Send a Group Join Disclaimer (Optional, Off by Default)**:
+   - A template is provided at [`docs/templates/group-disclaimer.txt`](docs/templates/group-disclaimer.txt).
+   - Decide whether you want the bot to automatically send a disclaimer when invited into a new group.
+   - If **yes**, edit the template to match your bot name, model provider, privacy terms, and group rules, then set `joinDisclaimer.enabled` to `true` in `config.json`.
+   - If **no**, leave `joinDisclaimer.enabled` as `false`.
+3. **Strongly Recommended: Free Tavily API Key (Makes Johnny Much Smarter)**:
+   - Default web search works out of the box, but registering a free API key at [Tavily](https://app.tavily.com/) adds **full content snippets** to search results—noticeably improving meme recognition, news checks, and factual accuracy.
+   - Set it via `webSearch.tavilyApiKey` in `config.json` or the `TAVILY_API_KEY` environment variable (recommended to keep secrets off disk). Leave empty to skip Tavily automatically.
+   - **Never** commit your real API key to any public repository.
+4. **Keep `pnpm-workspace.yaml` Intact**:
+   - Keep `nodeLinker: hoisted` so Node ESM can resolve MCP dependencies cleanly (otherwise MCP subprocesses fail with `ERR_MODULE_NOT_FOUND`).
 
 ---
 
