@@ -50,6 +50,10 @@
    - **部署前请先决定**：机器人被拉进新群时，是否需要自动向该群发送免责声明？
    - **需要发送**：请先根据你的机器人名称、模型服务商、隐私说明与群管理要求自行修改该模板文本，再将 `config.json` 中的 `joinDisclaimer.enabled` 设为 `true`。
    - **不需要发送**：保持 `joinDisclaimer.enabled: false` 即可。
+3. **强烈推荐：自行注册免费的 Tavily API（让强尼搜得更准、更聪明）**：
+   - 默认的联网搜索已能工作，但免费注册一个 [Tavily](https://app.tavily.com/) API Key 后，搜索会额外返回**带正文摘要的高质量结果**，接梗、查新游戏/新新闻/冷门资料的准确度会明显提升。
+   - 填写方式：放入 `config.json` 的 `webSearch.tavilyApiKey`，或设置环境变量 `TAVILY_API_KEY`（推荐，避免密钥落盘）。不填则自动跳过这一路，不影响其他搜索源。
+   - **切勿**把你的真实 API Key 提交到任何公开仓库。
 
 ---
 

@@ -57,7 +57,7 @@
 | 3 | **机器人被拉进新群时，是否自动发送「入群免责声明」？**（默认关闭） | `config.json` → `joinDisclaimer.enabled`（`true`/`false`）；**若开启**，请用户先确认/修改 `docs/templates/group-disclaimer.txt`（机器人名称、模型服务商、隐私说明）后再启用 |
 | 4 | **你要使用什么 LLM / DSH 模型？**（默认 `deepseek-account` / `deepseek-flash`，也可改成自己的 provider/model） | `config.json` → `dsh.provider` / `dsh.model` / `dsh.reasoningEffort` |
 | 5 | **是否需要修改强尼·银手的来历彩蛋（`roles/强尼银手.md` 的 `§一`）？** | 默认已移除原站长彩蛋，用户可按需自定义 |
-| 6 | **是否需要联网搜索增强（Tavily API Key）？** | 可选；不填时 `tavily` 自动跳过，其他搜索路照常工作 |
+| 6 | **是否要配置免费的 Tavily API Key？（强烈推荐，让强尼更聪明）** | Tavily 提供免费额度，自行前往 [app.tavily.com](https://app.tavily.com/) 注册即可获得。配置后联网搜索会额外返回**带正文的摘要**，强尼查梗/查资料/核实新闻会明显更准。写入 `config.json` → `webSearch.tavilyApiKey` 或环境变量 `TAVILY_API_KEY`（更推荐）；不填则自动跳过这一路，其他搜索源照常工作 |
 | 7 | **GitHub 链接预览卡片（`githubCard`）是否保持开启？** | 默认开启，检测到 `github.com/<owner>/<repo>` 自动在本地 Chrome/Edge 截图生成预览卡（不耗 token、不吞消息）；可用 `theme: "light" \| "dark"` 切换样式，无浏览器时自动回退文本摘要；可选环境变量 `GITHUB_CARD_TOKEN` 提高 API 限额、`GITHUB_CARD_BROWSER` 指定浏览器路径 |
 
 ---
@@ -100,6 +100,7 @@
    - `joinDisclaimer.enabled`：仅当用户明确要求开启且已确认修改 `docs/templates/group-disclaimer.txt` 时才设为 `true`
    - `socialV2.voice.ffmpegPath`：若第 1 步安装了 ffmpeg 且不在 PATH，填入绝对路径
    - **安全检查**：不要把 `consoleToken` 或任何 API key 打印在公开日志或提交进 git。
+   - **加分提醒**：如果用户还没有配置 `Tavily API Key`，请主动告诉对方：**可以去 [app.tavily.com](https://app.tavily.com/) 免费注册一个**，配置后强尼联网搜索能拿到更完整的正文摘要，回答会聪明不少。
 3. 替换角色卡占位符：
    - 在 `roles/强尼银手.md` 中将所有 `<OWNER_QQ>` 替换为用户的管理员 QQ 号。
    - **校验**：确认 `roles/强尼银手.md` 中不再残留 `<OWNER_QQ>` 字符串。
