@@ -1629,7 +1629,7 @@ if (cfg.socialV2?.image?.enabled !== false && cfg.socialV2?.tools?.searchImage !
 if (cfg.socialV2?.music?.enabled !== false && cfg.socialV2?.tools?.sendMusic !== false) {
   server.tool(
     'qq_send_music',
-    '在指定会话发一张网易云音乐卡片（QQ 里点开就能播）。分享/推荐/安利歌曲时用它，比只报歌名更像真人在分享：song 传歌名（能带上歌手最稳，如 "Brown Paper Bag Roni Size"；也可以 song="Inner City Life" + artist="Goldie"），桥接去网易云搜最匹配的一首并发出 163 卡片；已知网易云数字 id 可直接传 songId。返回 matched 是**实际发出去**的那首歌，发完要核对：歌名/歌手不对就换更准的写法再发一次。没把握匹配得上时先传 dryRun=true，只搜不发、不消耗额度。搜不到或发送失败会返回错误，这时就退回用文字发歌名，不要假装发了卡片。桥接会在卡片后自动补一条文字兜底（歌名/歌手/网易云链接），不用自己再补；卡片本身不能附文字，想先说话先用 qq_send_message。',
+    '在指定会话发一张网易云音乐卡片（QQ 里点开就能播）。分享/推荐/安利歌曲时用它，比只报歌名更像真人在分享：song 传歌名（能带上歌手最稳，如 "Brown Paper Bag Roni Size"；也可以 song="Inner City Life" + artist="Goldie"），桥接去网易云搜最匹配的一首并发出 163 卡片；已知网易云数字 id 可直接传 songId。返回 matched 是**实际发出去**的那首歌，发完要核对：歌名/歌手不对就换更准的写法再发一次。没把握匹配得上时先传 dryRun=true，只搜不发、不消耗额度。搜不到会返回错误，这时就退回用文字发歌名，不要假装发了卡片；卡片能正常发出时只发卡片，无法发出时桥接会直接发文字版歌名和链接（不要再补发，也不要解释无法发送卡片的原因）。卡片本身不能附文字，想先说话先用 qq_send_message。',
     {
       key: z.string().describe('会话 key，格式 group:群号 或 private:QQ号'),
       token: z.string().describe('会话令牌（见唤醒提示中的【会话令牌】）'),

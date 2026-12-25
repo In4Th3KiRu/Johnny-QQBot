@@ -2404,10 +2404,16 @@ async function main() {
   }
 
   // 音乐卡片：端点与 qq_send_music 都受 socialV2.music.enabled 控制，默认开。
-  // 卡片内容由网易云下发（SnowLuma 把 music 段转成 163 ARK 卡片），桥接只挑歌。
+  // 卡片内容由网易云下发（签名服务返回 ARK JSON，再走 json 段发出），桥接只挑歌。
+  const DEFAULT_MUSIC_SIGN_URL = 'https://ss.xingzhige.com/music_card/card';
+  const MUSIC_SIGN_TIMEOUT_MS = 5000;
+  const MAX_MUSIC_SIGN_BODY_CHARS = 200000;
   function musicCfg() {
     const v = cfg.socialV2?.music ?? {};
-    return { enabled: v.enabled !== false };
+    return {
+      enabled: v.enabled !== false,
+      signUrl: typeof v.signUrl === 'string' && v.signUrl.trim() ? v.signUrl.trim() : DEFAULT_MUSIC_SIGN_URL,
+    };
   }
 
   function imageLibrary() {
@@ -7697,10 +7703,9 @@ async function main() {
             }
             st.sendTimes.push(now);
             if (st.sendTimes.length > 500) st.sendTimes = st.sendTimes.slice(-500);
-            // 卡片发完自动补一条文字兜底（见 sendMusicCardWithTextFallback）：
-            // 卡片落到旧格式时新 QQ 只显示「发送者版本过低」，文字保证歌名和链接还在。
+            // 先校验卡片签名：能签出有效卡片就只发卡片；签不出或发送失败就直接发文字版歌名和链接（不解释原因）。
             const okSent = await sendMusicCardWithTextFallback(key, matched.song);
-            if (!okSent) throw new Error('音乐卡片被网关拒绝或超时（已补发文字版歌名和链接）');
+            if (!okSent) throw new Error('音乐卡片未发出，已直接发出文字版歌名和链接，不用再补发或解释原因');
             // 记进二代会话的 recentMessages，让 AI 知道自己刚才发过这张卡。
             const label = matched.song.artists?.length
               ? `${matched.song.name} - ${matched.song.artists.join('/')}`
@@ -9691,13 +9696,58 @@ async function main() {
   }
 
   /**
+   * 预请求 SnowLuma 同款音乐卡片签名服务，确认这张网易云卡片能否正常生成。
+   *
+   * 为什么不直接把 music 段丢给 SnowLuma：SnowLuma 签名失败（比如接口返回空响应）
+   * 会静默退回旧版 com.tencent.structmsg 卡片且仍返回发送成功，群里就会多一条
+   * 「发送者版本过低，无法展示内容」。这里只拉一次签名：成功就把签好的 JSON 原样发出，
+   * 避免二次请求竞态；失败就直接在桥接侧切文字版，不往群里发坏卡、也不解释原因。
+   */
+  async function resolveSignedMusicCardJson(songId) {
+    const id = String(songId ?? '').trim();
+    if (!/^\d{1,15}$/.test(id)) return { ok: false, reason: '无效歌曲 id' };
+    const fetchImpl = globalThis.fetch;
+    if (typeof fetchImpl !== 'function') return { ok: false, reason: '当前环境没有 fetch' };
+    const signUrl = musicCfg().signUrl;
+    try {
+      const res = await fetchImpl(signUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: '163', id }),
+        signal: AbortSignal.timeout(MUSIC_SIGN_TIMEOUT_MS),
+      });
+      if (!res || res.ok === false || Number(res.status) >= 400) {
+        return { ok: false, reason: `HTTP ${res?.status ?? 'unknown'}` };
+      }
+      const raw = typeof res.text === 'function' ? await res.text() : '';
+      if (typeof raw !== 'string' || !raw.trim()) return { ok: false, reason: '空响应' };
+      if (raw.length > MAX_MUSIC_SIGN_BODY_CHARS) return { ok: false, reason: '响应过大' };
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        return { ok: false, reason: '非 JSON' };
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { ok: false, reason: '非对象 JSON' };
+      }
+      if (parsed.app === 'com.tencent.structmsg') {
+        return { ok: false, reason: '旧版 structmsg 卡片' };
+      }
+      return { ok: true, jsonText: raw };
+    } catch (error) {
+      return { ok: false, reason: error?.message ?? String(error) };
+    }
+  }
+
+  /**
    * 发一张网易云音乐卡片。
    *
-   * 为什么不用 sendToQQ：`onebotSend` 只拼 text 段，发不了 music。
+   * 为什么不用 sendToQQ：`onebotSend` 只拼 text 段，发不了 json/music。
    * 这里直接走 SDK 的 MessageChain，与文本共用同一条 per-key 发送链，
    * 保证「候选列表 → 卡片 → 热评」不会被并发打乱。
    */
-  function sendMusicCardToQQ(key, songId) {
+  function sendMusicCardToQQ(key, songId, signedJson = null) {
     let sendChain = sendChainFor(key);
     const assertSendAllowed = captureSendGuard(key);
     const [kind, id] = key.split(':');
@@ -9705,7 +9755,10 @@ async function main() {
     sendChain = sendChain
       .then(async () => {
         assertSendAllowed();
-        const card = chain().music({ type: '163', id: String(songId) });
+        const builder = chain();
+        const card = signedJson && typeof builder.json === 'function'
+          ? builder.json(signedJson)
+          : builder.music({ type: '163', id: String(songId) });
         if (kind === 'private') {
           await withTimeout(bot.sendPrivateMessage(Number(id), card), SEND_TIMEOUT_MS, `QQ发送音乐卡片 ${kind}:${id}`);
         } else {
@@ -9722,7 +9775,7 @@ async function main() {
     return rememberSendChain(key, sendChain);
   }
 
-  /** 音乐卡片的文字兜底：卡片渲染不出来时，歌名/歌手/链接仍能发出去。 */
+  /** 音乐卡片的文字兜底：卡片无法正常发出时，直接发歌名/歌手/链接（不解释原因）。 */
   function musicCardFallbackText(song) {
     const artists = Array.isArray(song?.artists) && song.artists.length > 0
       ? song.artists.join(' / ')
@@ -9731,18 +9784,25 @@ async function main() {
   }
 
   /**
-   * 发音乐卡片 + 一条文字兜底。
+   * 发音乐卡片；仅在卡片无法正常发出时，直接改发文字版标题和歌曲链接。
    *
-   * 为什么是无条件「卡片 + 文字」而不是等卡片失败再补：SnowLuma 的 music sign 接口
-   * 失败时会静默退回旧版 com.tencent.structmsg 卡片（日志只有一行 WARN），发送接口照样
-   * 返回成功，桥接从返回值上分辨不出来；而新版 QQ 客户端对旧卡片只显示
-   * 「发送者版本过低，无法展示内容」。所以卡片发完后再补一条文字（歌名 + 歌手 + 网易云
-   * 链接）：卡片能正常渲染时它只是多一行，渲染不出来时至少歌名和链接还在。
+   * 卡片签名成功且发送成功时不再附带文字版链接；
+   * 签名失败（空响应/非 2xx/非 JSON/旧版 structmsg/超时）或发送失败时，
+   * 不往会话里发坏卡、也不说明原因，直接发 `musicCardFallbackText(song)`。
    */
   async function sendMusicCardWithTextFallback(key, song) {
-    const cardOk = await sendMusicCardToQQ(key, song.id);
-    await sendToQQ(key, musicCardFallbackText(song));
-    return cardOk;
+    const signed = await resolveSignedMusicCardJson(song?.id);
+    if (!signed.ok) {
+      log(`QQ 音乐卡片跳过发送，改发文字版 (${key}, id=${song?.id ?? ''}): ${signed.reason}`);
+      await sendToQQ(key, musicCardFallbackText(song));
+      return false;
+    }
+    const cardOk = await sendMusicCardToQQ(key, song.id, signed.jsonText);
+    if (!cardOk) {
+      await sendToQQ(key, musicCardFallbackText(song));
+      return false;
+    }
+    return true;
   }
 
   /**
@@ -14520,9 +14580,8 @@ async function main() {
       saveSongRequests();
       // 先把机器人自己发的候选列表撤回，再发卡片；撤回失败不阻塞后续。
       await recallQQMessages(key, listMessageIds);
-      // 卡片先入发送链，热评并行取；await 卡片只为保证「卡片在热评前」。
-      // 卡片后无条件跟一条文字兜底，避免 SnowLuma 静默退回旧卡片时用户只看到
-      // 「发送者版本过低，无法展示内容」。
+      // 卡片先入发送链，热评并行取；await 卡片只为保证「卡片/文字版在热评前」。
+      // 能签出有效卡片就只发卡片；无法发出就直接发文字版标题和歌曲链接（不解释原因）。
       const cardSent = sendMusicCardWithTextFallback(key, song);
       let comment = null;
       try {

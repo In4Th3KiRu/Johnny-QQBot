@@ -34,10 +34,17 @@ function jsonResponse(data) {
   return { ok: true, status: 200, json: async () => data, text: async () => JSON.stringify(data) };
 }
 
-function searchFetch(songs = SONGS) {
+const VALID_CARD_JSON = JSON.stringify({
+  app: 'com.tencent.tuwen.lua',
+  view: 'news',
+  meta: { news: { tag: '网易云音乐', title: 'Inner City Life' } },
+});
+
+function searchFetch(songs = SONGS, signResponse = () => ({ ok: true, status: 200, text: async () => VALID_CARD_JSON })) {
   return async (url) => {
     const target = String(url);
     if (target.includes('/api/search/get?')) return jsonResponse({ result: { songs } });
+    if (target.includes('music_card/card')) return signResponse();
     throw new Error(`unexpected fetch: ${target}`);
   };
 }
@@ -76,7 +83,7 @@ async function withBridge(run, { config = {}, globals = {} } = {}) {
   finally { await new Promise((resolve) => server.close(resolve)); await h.close(); }
 }
 
-const musicSent = (h) => h.calls.sent.filter((item) => item.text && typeof item.text === 'object' && item.text.type === 'music');
+const musicSent = (h) => h.calls.sent.filter((item) => item.text && typeof item.text === 'object' && (item.text.type === 'json' || item.text.type === 'music'));
 
 // ── 1. 解析层 ──────────────────────────────────────────────────────────────
 await test('resolveMusicCardV2：songId 直通，不联网', async () => {
@@ -140,13 +147,11 @@ await test('send-music 真发：music 段 + recentMessages 记账', async () => 
     assert.equal(out.status, 200, JSON.stringify(out.data));
     assert.equal(out.data.sent, 1);
     const sent = musicSent(h);
-    assert.equal(sent.length, 1, '应当发出一条 music 段');
-    assert.equal(sent[0].text.data.type, '163');
-    assert.equal(String(sent[0].text.data.id), '222');
+    assert.equal(sent.length, 1, '应当发出一条卡片段');
+    assert.equal(sent[0].text.type, 'json');
+    assert.equal(JSON.parse(sent[0].text.data.data).app, 'com.tencent.tuwen.lua');
     const fallback = h.calls.sent.find((item) => typeof item.text === 'string' && item.text.includes('https://music.163.com/#/song?id=222'));
-    assert.ok(fallback, 'music 卡片后应无条件补发文字兜底');
-    assert.equal(fallback.text, '🎵 《Inner City Life》 — Goldie\nhttps://music.163.com/#/song?id=222');
-    assert.ok(h.calls.sent.indexOf(fallback) > h.calls.sent.indexOf(sent[0]), '文字兜底应排在卡片之后');
+    assert.equal(fallback, undefined, '卡片正常发出时不应附文字版歌曲链接');
     const last = st.recentMessages.at(-1);
     assert.equal(st.recentMessages.length, before + 1);
     assert.match(last.text, /^\[音乐卡片\] Inner City Life/);
@@ -157,6 +162,18 @@ await test('send-music 真发：music 段 + recentMessages 记账', async () => 
     assert.ok(st.lastAiReplyAt > 0);
     assert.equal(st.wakeConfig.noActionCount, 0, '发过卡要清掉「无动作」计数，否则会被误判冷场');
   });
+});
+
+await test('send-music 签名失败：不发坏卡，直接发文字版标题和链接', async () => {
+  await withBridge(async ({ h, request }) => {
+    const out = await request('send-music', { method: 'POST', body: { key: KEY, song: 'Inner City Life', artist: 'Goldie' } });
+    assert.equal(out.status, 500, JSON.stringify(out.data));
+    assert.equal(musicSent(h).length, 0, '签名失败时不应发出坏卡');
+    const fallback = h.calls.sent.find((item) => typeof item.text === 'string');
+    assert.ok(fallback, '应直接发文字版');
+    assert.equal(fallback.text, '🎵 《Inner City Life》 — Goldie\nhttps://music.163.com/#/song?id=222');
+    assert.ok(!/无法发送|失败|原因/.test(fallback.text), '不应解释卡片发不出的原因');
+  }, { globals: { fetch: searchFetch(SONGS, () => ({ ok: true, status: 200, text: async () => '' })) } });
 });
 
 await test('send-music 私聊 key 在白名单内也能发', async () => {
