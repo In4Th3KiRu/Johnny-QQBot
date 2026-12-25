@@ -42,6 +42,41 @@ This repository is a customized **Johnny Silverhand** QQ chatbot character card 
 
 > Private modules from the author's personal setup (private game server integration, personal audio clip library, and personal changelog auto-broadcast) have been removed from this open-source release.
 
+## 🚧 Johnny Silverhand Character Card v2 (Work in Progress)
+
+> **Status**: `Johnny Silverhand v2` is currently **being live-tested and refined locally (WIP)** and has **not yet been merged into this repository**.
+> Once finalized, **both v1 (original) and v2 (new) character cards will coexist** in this repo, so you can switch freely from the local Web Console's Persona page based on your group's needs.
+
+### Key Optimizations Over v1
+- **54% smaller for better long-context attention**: trimmed from **7,051 chars / 176 lines** down to **3,219 chars / 97 lines**, reducing dilution inside long group-chat histories.
+- **Unified character axis**: anchored around *"sharp-tongued but not petty, cocky but not stupid, blunt rather than theatrical"*, replacing stacked "throttle + brake" patch rules.
+- **Upgraded everyday voice examples**: replaced unit-test-like demos with 15 natural QQ-style short exchanges (casual chat, work venting, compliments, real hardware Q&A, personal-purchase sharing, admitting mistakes, meme checks, failed reverse image lookups, song cards, provocation, etc.).
+- **Aligned base `qq-chat-v2` preset** (companion change): removed the opening `coding agent` framing, removed hardcoded Johnny-only catchphrases from the shared preset, and dropped forced "polite customer-service" refusal wording so refusals stay in-character.
+
+### Issues Fixed
+- Removed the top-of-file changelog HTML comment that was injected verbatim into model prompts (wasting tokens and attention).
+- Cleaned up awkward legacy slang translations (`克罗姆`, `欧罗`, `小满`).
+- Removed theatrical roleplay parenthesis actions (e.g., `（冷笑）`, `（金属手指敲击桌面）`) in favor of natural QQ typing.
+- Replaced hardcoded one-off incident patches and negative anti-examples with generalizable judgment rules, reducing negative-prompt overload and overfitting.
+- Reduced duplication and coupling between the persona card and simulation layer (keeping tool-specific protocol rules in the preset).
+
+### New / Enhanced Traits
+- **More authentic QQ group presence**: punchy short lines without leaning on repetitive catchphrases or RP brackets, while expanding properly with evidence on serious questions.
+- **Seamless in-character refusals**: hard security and cross-session boundaries stay intact, but refusals follow the active persona's voice instead of snapping into customer-support phrasing.
+- **Clearer target selection**: directs cynicism at corporate gimmicks, markups, and pretension while keeping restraint around members' genuine hobbies, serious questions, and owner call-outs.
+- **Planned dual-card selection (v1 / v2)**: v1 will stay intact when v2 ships so users can A/B test or pick what fits each group.
+
+### v1 vs v2 Comparison & Usage Risks
+
+| Aspect | v1 (`roles/强尼银手.md`, current default) | v2 (`roles/强尼银手v2.md`, WIP) |
+| --- | --- | --- |
+| **Size / Prompt Overhead** | ~7,051 chars / 176 lines | ~3,219 chars / 97 lines (-54%) |
+| **Style** | Patch-rich, densely constrained, occasional RP brackets | Focused character axis, no RP brackets, natural QQ cadence |
+| **Pros** | Battle-tested across real incidents with explicit guardrails; safer default | Lighter context, sharper and more natural voice, less AI-template/support-bot drift, consistent refusal tone |
+| **Cons / Risks** | Verbose with competing rules; more prone to RP brackets, stiff slang, or "rule-reciting" tone | **May sound noticeably blunter/harsher than v1**; removing granular anti-examples and forced polite refusal lines can feel abrasive in strict or sensitive groups; a few ultra-specific format hints (e.g. music-card excerpts) are condensed and rely more on the base preset |
+
+> **Recommendation**: Prefer **v1** if you want a **cautious, heavily guarded** setup. Once **v2** is released, try **v2** if you want **stronger realism, sharper banter, and lower prompt overhead**—and test it in a smaller group first to check whether its edge matches your members' comfort level.
+
 ## Required & Recommended Setup Before Launching
 
 1. **Set Your Owner QQ Number (Required)**:
