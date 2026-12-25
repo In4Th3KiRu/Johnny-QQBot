@@ -40,6 +40,7 @@ import * as ingredient from '../src/ingredient.js';
 import * as hotSearch from '../src/hot-search.js';
 import * as egoVisit from '../src/ego-visit.js';
 import * as joinDisclaimer from '../src/join-disclaimer.js';
+import * as githubCard from '../src/github-card.js';
 import * as tavern from '../src/tavern.js';
 import * as botRiff from '../src/bot-riff.js';
 import { unwrap, createTurnCollector } from '../src/dsh-client.js';
@@ -256,10 +257,16 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
     discoverDshBaseUrl: async () => null,
     resolveInstalledPreset, synchronizePreset, renderPatch,
     ...markdown, ...sensitive, ...wait, ...safeFetch, ...forward, ...cardText, ...musicInfo, ...slang, ...sticker,
-    ...modelPrices, ...tokenLedger, ...voiceLib, ...stateAcl, ...presetPrompt, ...roleCard, ...memeWiki, ...songRequestBound, ...fortune, ...commandHelp, ...gameFacts, ...petpet, ...quip, ...ruleRumor, ...ingredient, ...hotSearch, ...egoVisit, ...joinDisclaimer, ...tavern, ...botRiff,
+    ...modelPrices, ...tokenLedger, ...voiceLib, ...stateAcl, ...presetPrompt, ...roleCard, ...memeWiki, ...songRequestBound, ...fortune, ...commandHelp, ...gameFacts, ...petpet, ...quip, ...ruleRumor, ...ingredient, ...hotSearch, ...egoVisit, ...joinDisclaimer, ...githubCard, ...tavern, ...botRiff,
     // 梗Wiki 客户端是在**真实 Node 域**加载的模块，它默认用 globalThis.fetch（真网络）。
     // VM 里必须把 fetch 绑到夹具上，否则测试会真的去访问 cnmeme.wiki。
     createMemeClient: (options = {}) => memeWiki.createMemeClient({ fetchImpl: effectiveFetch, ...options }),
+    // GitHub 卡片处理器默认关闭外网抓取，防止测试消息里带 github.com 链接时真打 API/起浏览器。
+    createGitHubCardHandler: (options = {}) => githubCard.createGitHubCardHandler({
+      ...options,
+      fetchRepo: options.fetchRepo ?? (async () => { throw Object.assign(new Error('offline stub'), { status: 404 }); }),
+      renderPng: options.renderPng ?? (async () => { throw new Error('offline stub'); }),
+    }),
     // 桥接的出图出口会调归一化（体积/动图抽帧）：VM 里必须能拿到这几个函数。
     normalizeImageForModel: mediaNormalize.normalizeImageForModel,
     probeFfmpegWrite: mediaNormalize.probeFfmpegWrite,

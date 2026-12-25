@@ -98,6 +98,18 @@
     "text": "",
     "sendOnBotAdded": true
   },
+  "githubCard": {
+    "enabled": true,
+    "theme": "light",
+    "fallbackToText": true,
+    "cooldownMs": 10000,
+    "repoCooldownMs": 600000,
+    "cacheTtlMs": 600000,
+    "maxPerMessage": 1,
+    "timeoutMs": 8000,
+    "renderTimeoutMs": 12000,
+    "token": ""
+  },
   "social": {
     "enabled": true,
     "maxReplyChars": 500,

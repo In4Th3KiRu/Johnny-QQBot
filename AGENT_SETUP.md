@@ -58,6 +58,7 @@
 | 4 | **你要使用什么 LLM / DSH 模型？**（默认 `deepseek-account` / `deepseek-flash`，也可改成自己的 provider/model） | `config.json` → `dsh.provider` / `dsh.model` / `dsh.reasoningEffort` |
 | 5 | **是否需要修改强尼·银手的来历彩蛋（`roles/强尼银手.md` 的 `§一`）？** | 默认已移除原站长彩蛋，用户可按需自定义 |
 | 6 | **是否需要联网搜索增强（Tavily API Key）？** | 可选；不填时 `tavily` 自动跳过，其他搜索路照常工作 |
+| 7 | **GitHub 链接预览卡片（`githubCard`）是否保持开启？** | 默认开启，检测到 `github.com/<owner>/<repo>` 自动在本地 Chrome/Edge 截图生成预览卡（不耗 token、不吞消息）；可用 `theme: "light" \| "dark"` 切换样式，无浏览器时自动回退文本摘要；可选环境变量 `GITHUB_CARD_TOKEN` 提高 API 限额、`GITHUB_CARD_BROWSER` 指定浏览器路径 |
 
 ---
 

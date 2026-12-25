@@ -23,6 +23,7 @@ import { NodeApiClient, unwrap, createTurnCollector, discoverDshLaunchToken } fr
 import { discoverDshBaseUrl } from './dsh-endpoint.js';
 import { mdToPlain, splitForQQ, truncateText, truncateTextTail } from './md-to-plain.js';
 import { createJoinDisclaimerSender } from './join-disclaimer.js';
+import { createGitHubCardHandler } from './github-card.js';
 import { SENSITIVE_RE } from './sensitive.js';
 import { looksLikeUnfinished } from './v2-wait.js';
 import { compactModelMessage, describeAge, sanitizeUntrustedText } from './qq-model-view.js';
@@ -899,6 +900,22 @@ function loadConfig() {
       sendOnBotAdded: true,
       ...(file.joinDisclaimer ?? {})
     },
+    // GitHub 仓库链接自动预览卡片：检测到 github.com/<owner>/<repo> 时，
+    // 拉取公开元数据并在本地 Chrome/Edge 离线截图生成 PNG 卡片回发（不走线上模型、不耗 token）。
+    githubCard: {
+      enabled: true,
+      theme: 'light',
+      fallbackToText: true,
+      cooldownMs: 10000,
+      repoCooldownMs: 600000,
+      cacheTtlMs: 600000,
+      maxPerMessage: 1,
+      timeoutMs: 8000,
+      renderTimeoutMs: 12000,
+      token: '',
+      browserPath: '',
+      ...(file.githubCard ?? {})
+    },
     // 梗Wiki（cnmeme.wiki）只读接入：群友抛的梗看不懂时现查，冷场时自己抽梗。
     // 词条正文很长，maxChars 控制单条注入上限；缓存避免同一句梗反复打站点。
     meme: {
@@ -1714,6 +1731,14 @@ let stateDirHardened = null;
 // ── 主流程 ──────────────────────────────────────────────────────────────────
 async function main() {
   const cfg = loadConfig();
+  // GitHub 链接自动预览卡片：纯确定性快路径，不走线上模型，且不吞掉原消息。
+  const handleGitHubCard = createGitHubCardHandler({
+    getConfig: () => cfg.githubCard ?? {},
+    getImageEnabled: () => imageCfg().enabled,
+    sendImage: (key, image, options = {}) => sendImageBufferV2(key, image, { ...options, fast: true }),
+    sendText: (key, message) => sendToQQ(key, message),
+    log,
+  });
   fs.mkdirSync(STATE_DIR, { recursive: true });
   hardenStateDirAcl();
   acquireLock();
@@ -14657,6 +14682,11 @@ async function main() {
 
     // 摸头：`摸@某人` → 取对方头像合成 petpet 动图（本机 ffmpeg 合成，不经过模型）。
     if (await handlePetpetCommand(key, String(event.user_id ?? ''), displayName, plainContent, mentionedMembers, messageRef)) return;
+
+    // GitHub 链接预览卡片：检测到公开仓库链接后异步生成本地 PNG 卡片发出，不阻塞也不吞掉原消息。
+    void handleGitHubCard(key, plainContent, messageRef).catch((error) => {
+      log(`GitHub 卡片异常：${error?.message ?? error}`);
+    });
 
     // 嘴替：本地模板改写，三个口气，不经过模型。
     if (await handleQuipCommand(key, plainContent)) return;

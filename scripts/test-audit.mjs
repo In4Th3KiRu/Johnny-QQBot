@@ -72,6 +72,8 @@ const tests = [
   //   · 静默检测不得冒充 hook 检测（心跳是 SnowLuma 本地定时器无条件发的）；
   //   · 客户端库版本不得低于 bot_status 出现的版本。
   'test-snowluma-upstream-health.mjs',
+  // GitHub 仓库链接自动预览卡片（纯离线 mock：URL 解析、HTML 转义、限流/缓存/兜底）。
+  'test-github-card.mjs',
 ];
 let failed = 0;
 for (const test of tests) {
